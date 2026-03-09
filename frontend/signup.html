@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(to bottom right, #6a11cb, #2575fc);
+    }
+
+    .container {
+      width: 360px;
+      background: white;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      text-align: center;
+      padding: 30px 20px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    input {
+      width: 90%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    button {
+      width: 95%;
+      padding: 14px;
+      margin-top: 20px;
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      border: none;
+      color: white;
+      font-size: 16px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      opacity: 0.9;
+      transform: scale(1.03);
+    }
+
+    .back-link {
+      display: block;
+      margin-top: 15px;
+      text-decoration: none;
+      color: #2575fc;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>Create Account</h2>
+
+    <form onsubmit="registerStudent(event)">
+      <input type="text" id="reg_no" placeholder="Register Number" required>
+      <input type="text" id="name" placeholder="Full Name" required>
+      <input type="password" id="password" placeholder="Password" required>
+      <input type="text" id="dept" placeholder="Department" required>
+
+      <button type="submit">Sign Up</button>
+    </form>
+
+    <a href="welcome.html" class="back-link">⬅ Back to Welcome</a>
+  </div>
+
+  <script>
+    function registerStudent(event) {
+      event.preventDefault();
+
+      const reg_no = document.getElementById("reg_no").value.trim();
+      const name = document.getElementById("name").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const dept = document.getElementById("dept").value.trim();
+
+      fetch("http://localhost/attendence_app/student_signup.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reg_no: reg_no,
+          name: name,
+          dept: dept,
+          email: null,
+          password: password
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          alert("Account created successfully!");
+          window.location.href = "login.html";
+        } else {
+          alert(data.message || "Signup failed!");
+        }
+      })
+      .catch(error => {
+        console.error(error);
+        alert("Server error! Make sure XAMPP is running.");
+      });
+    }
+  </script>
+
+</body>
+</html>

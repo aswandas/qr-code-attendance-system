@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Manage Students</title>
+<style>
+body{font-family:Poppins;margin:0;display:flex;}
+.sidebar{width:250px;background:#1e293b;color:white;height:100vh;padding:20px;position:fixed;}
+.sidebar a{display:block;color:#cbd5e1;padding:12px;margin:10px 0;text-decoration:none;}
+.main{margin-left:250px;padding:30px;width:100%;}
+input{padding:8px;width:250px;margin-bottom:15px;}
+table{width:100%;background:white;border-collapse:collapse;}
+th,td{padding:10px;border-bottom:1px solid #ddd;}
+th{background:#2563eb;color:white;}
+button{padding:5px 10px;border:none;border-radius:6px;cursor:pointer;}
+.delete{background:#ef4444;color:white;}
+.reset{background:#2563eb;color:white;}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<h2>Admin</h2>
+<a href="admin_dashboard.html">Dashboard</a>
+<a href="admin_students.html">Students</a>
+<a href="admin_teachers.html">Teachers</a>
+</div>
+
+<div class="main">
+<h2>Manage Students</h2>
+
+<input type="text" id="search" placeholder="Search by name or reg no" onkeyup="searchStudent()">
+
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Reg No</th>
+<th>Name</th>
+<th>Dept</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="studentTable"></tbody>
+</table>
+
+</div>
+
+<script>
+let students=[];
+
+fetch("admin_get_students.php")
+.then(r=>r.json())
+.then(data=>{
+students=data;
+render(data);
+});
+
+function render(data){
+let table=document.getElementById("studentTable");
+table.innerHTML="";
+data.forEach(s=>{
+table.innerHTML+=`
+<tr>
+<td>${s.id}</td>
+<td>${s.reg_no}</td>
+<td>${s.name}</td>
+<td>${s.dept}</td>
+<td>
+<button class="reset" onclick="resetPassword(${s.id})">Reset</button>
+<button class="delete" onclick="deleteStudent(${s.id})">Delete</button>
+</td>
+</tr>
+`;
+});
+}
+
+function searchStudent(){
+let val=document.getElementById("search").value.toLowerCase();
+let filtered=students.filter(s=> 
+s.name.toLowerCase().includes(val) || 
+s.reg_no.toLowerCase().includes(val)
+);
+render(filtered);
+}
+
+function deleteStudent(id){
+if(confirm("Delete?")){
+fetch("admin_delete_student.php?id="+id)
+.then(()=>location.reload());
+}
+}
+
+function resetPassword(id){
+let newpass=prompt("Enter new password:");
+if(newpass){
+fetch("admin_reset_student_password.php",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({id:id,password:newpass})
+}).then(()=>alert("Password Updated"));
+}
+}
+</script>
+
+</body>
+</html>

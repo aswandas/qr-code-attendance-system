@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Account</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #e0f7fa, #ffffff);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      padding: 30px 20px 120px;
+      max-width: 450px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+
+    .label {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .value {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #222;
+    }
+
+    .edit-btn {
+      background: none;
+      border: none;
+      color: #007bff;
+      padding: 0;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: underline;
+      margin-top: 4px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: #007bff;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn:hover {
+      background: #0056b3;
+    }
+
+    .logout {
+      background: #ff4b4b;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .logout:hover {
+      background: #c93030;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+    }
+
+    .bottom-nav a {
+      text-decoration: none;
+      color: #777;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .bottom-nav a.active {
+      color: #007bff;
+    }
+
+    .bottom-nav i {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>My Account</h1>
+
+    <div class="card">
+      <div class="label">Name</div>
+      <div class="value" id="nameValue">-</div>
+
+      <div class="label">Register Number</div>
+      <div class="value" id="regValue">-</div>
+
+      <div class="label">Email</div>
+      <div class="value" id="emailValue">Not added</div>
+      <button class="edit-btn" onclick="toggleEmailSection()">Edit Email</button>
+
+      <div class="label">Department</div>
+      <div class="value" id="deptValue">-</div>
+    </div>
+
+    <!-- Edit Email Section -->
+    <div class="card hidden" id="emailSection">
+      <input type="email" id="emailInput" placeholder="Enter new email">
+      <button class="btn" onclick="updateEmail()">Save Email</button>
+    </div>
+
+    <!-- Change Password Button -->
+    <div class="card">
+      <div class="label">Password</div>
+      <button class="edit-btn" onclick="togglePasswordSection()">Change Password</button>
+    </div>
+
+    <!-- Change Password Section -->
+    <div class="card hidden" id="passwordSection">
+      <input type="password" id="oldPassword" placeholder="Old Password">
+      <input type="password" id="newPassword" placeholder="New Password">
+      <input type="password" id="confirmPassword" placeholder="Confirm Password">
+      <button class="btn" onclick="changePassword()">Update Password</button>
+    </div>
+
+    <button class="btn logout" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <a href="student_dashboard.html">
+      <i>🏠</i><span>Home</span>
+    </a>
+    <a href="attendance.html">
+      <i>📋</i><span>Attendance</span>
+    </a>
+    <a href="account.html" class="active">
+      <i>👤</i><span>Account</span>
+    </a>
+  </div>
+
+  <script>
+    let student = JSON.parse(localStorage.getItem("studentData") || "null");
+
+    if (!student || !student.reg_no) {
+      alert("Session expired. Login again.");
+      window.location.href = "login.html";
+    }
+
+    document.getElementById("nameValue").textContent = student.name;
+    document.getElementById("regValue").textContent = student.reg_no;
+    document.getElementById("deptValue").textContent = student.dept || "-";
+    document.getElementById("emailValue").textContent = student.email || "Not added";
+
+    if (student.email) {
+      document.getElementById("emailInput").value = student.email;
+    }
+
+    function toggleEmailSection() {
+      document.getElementById("emailSection").classList.toggle("hidden");
+    }
+
+    function togglePasswordSection() {
+      document.getElementById("passwordSection").classList.toggle("hidden");
+    }
+
+    function updateEmail() {
+      const email = document.getElementById("emailInput").value.trim();
+
+      if (!email) {
+        alert("Enter a valid email.");
+        return;
+      }
+
+      fetch("http://localhost/attendence_app/update_student_profile.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reg_no: student.reg_no,
+          email: email
+        })
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          alert("Email updated.");
+          student.email = email;
+          localStorage.setItem("studentData", JSON.stringify(student));
+          document.getElementById("emailValue").textContent = email;
+        } else {
+          alert(data.message || "Could not update email.");
+        }
+      });
+    }
+
+    function changePassword() {
+      const oldP = document.getElementById("oldPassword").value;
+      const newP = document.getElementById("newPassword").value;
+      const confP = document.getElementById("confirmPassword").value;
+
+      if (!oldP || !newP || !confP) {
+        alert("Fill all fields.");
+        return;
+      }
+
+      if (newP !== confP) {
+        alert("Passwords do not match.");
+        return;
+      }
+
+      fetch("http://localhost/attendence_app/change_student_password.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reg_no: student.reg_no,
+          old_password: oldP,
+          new_password: newP
+        })
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          alert("Password updated.");
+        } else {
+          alert(data.message || "Could not update password.");
+        }
+      });
+    }
+
+    function logout() {
+      localStorage.removeItem("studentData");
+      window.location.href = "login.html";
+    }
+  </script>
+
+</body>
+</html>

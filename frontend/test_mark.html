@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+  <body>
+    <h3>Test Mark Attendance</h3>
+
+    <p>Enter a valid token (from sessions table) and a student Reg.No that exists in students table.</p>
+
+    <input id="token" placeholder="token"><br><br>
+    <input id="reg" placeholder="reg_no"><br><br>
+    <button id="go">Mark Attendance</button>
+
+    <pre id="out"></pre>
+
+    <script>
+      document.getElementById('go').onclick = () => {
+        const token = document.getElementById('token').value.trim();
+        const reg = document.getElementById('reg').value.trim();
+
+        fetch('http://localhost/attendence_app/mark_attendance.php', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ token: token, reg_no: reg })
+        })
+        .then(r => r.text())
+        .then(t => {
+          document.getElementById('out').textContent = t;
+        })
+        .catch(e => {
+          document.getElementById('out').textContent = 'Error: ' + e;
+        });
+      };
+    </script>
+  </body>
+</html>

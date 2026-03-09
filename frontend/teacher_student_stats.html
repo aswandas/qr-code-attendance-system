@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Attendance Summary</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #e0f7fa, #ffffff);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      padding: 30px 20px 120px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 5px;
+    }
+
+    p.subtitle {
+      text-align: center;
+      color: #777;
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    thead {
+      background: #007bff;
+      color: #fff;
+    }
+
+    th, td {
+      padding: 10px;
+      font-size: 14px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .badge-good {
+      background: #d4f8d4;
+      color: #008000;
+    }
+
+    .badge-low {
+      background: #ffd4d4;
+      color: #c00;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+    }
+
+    .bottom-nav a {
+      text-decoration: none;
+      color: #777;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .bottom-nav a.active {
+      color: #007bff;
+    }
+
+    .bottom-nav i {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .empty {
+      text-align: center;
+      color: #777;
+      padding: 30px 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Student Attendance Summary</h1>
+    <p class="subtitle">Overall attendance of your students</p>
+
+    <div id="tableContainer">
+      <p class="empty">Loading...</p>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="teacher_dashboard.html">
+      <i>🏠</i>
+      <span>Home</span>
+    </a>
+    <a href="teacher_attendance.html">
+      <i>📋</i>
+      <span>Attendance</span>
+    </a>
+    <a href="teacher_account.html" class="active">
+      <i>👤</i>
+      <span>Account</span>
+    </a>
+  </div>
+
+  <script>
+    let teacher = null;
+    try {
+      teacher = JSON.parse(localStorage.getItem('teacherData') || 'null');
+    } catch (e) {
+      teacher = null;
+    }
+
+    const container = document.getElementById('tableContainer');
+
+    if (!teacher || !teacher.id) {
+      container.innerHTML = '<p class="empty">Teacher session expired. Redirecting...</p>';
+      setTimeout(() => window.location.href = 'teacher_login.html', 1000);
+    } else {
+      loadStats();
+    }
+
+    function loadStats() {
+      fetch(`http://localhost/attendence_app/get_teacher_student_stats.php?teacher_id=${encodeURIComponent(teacher.id)}`)
+        .then(r => {
+          if (!r.ok) throw new Error('Network error');
+          return r.json();
+        })
+        .then(rows => {
+          renderTable(rows);
+        })
+        .catch(err => {
+          console.error(err);
+          container.innerHTML = '<p class="empty">Could not load student stats.</p>';
+        });
+    }
+
+    function renderTable(rows) {
+      if (!rows || rows.length === 0) {
+        container.innerHTML = '<p class="empty">No attendance records yet for your classes.</p>';
+        return;
+      }
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>Reg. No</th>
+              <th>Name</th>
+              <th class="center">Attended</th>
+              <th class="center">Total</th>
+              <th class="center">%</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      rows.forEach(r => {
+        const pct = r.percentage || 0;
+        const badgeClass = pct >= 75 ? 'badge-good' : 'badge-low';
+
+        html += `
+          <tr>
+            <td>${r.reg_no}</td>
+            <td>${r.student_name}</td>
+            <td class="center">${r.attended_classes}</td>
+            <td class="center">${r.total_classes}</td>
+            <td class="center">
+              <span class="badge ${badgeClass}">${pct}%</span>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+    }
+  </script>
+
+</body>
+</html>

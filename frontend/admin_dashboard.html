@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard</title>
+<style>
+body{
+  margin:0;
+  font-family:Poppins;
+  display:flex;
+  background:#f1f5f9;
+}
+
+.sidebar{
+  width:250px;
+  background:#1e293b;
+  color:white;
+  height:100vh;
+  padding:20px;
+  position:fixed;
+}
+
+.sidebar h2{
+  text-align:center;
+  margin-bottom:30px;
+}
+
+.sidebar a{
+  display:block;
+  color:#cbd5e1;
+  padding:12px;
+  margin:10px 0;
+  text-decoration:none;
+  border-radius:8px;
+}
+
+.sidebar a:hover{
+  background:#334155;
+  color:white;
+}
+
+.main{
+  margin-left:250px;
+  padding:30px;
+  width:100%;
+}
+
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:20px;
+}
+
+.card{
+  background:white;
+  padding:25px;
+  border-radius:15px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.05);
+}
+
+.card h3{
+  color:#64748b;
+}
+
+.number{
+  font-size:28px;
+  font-weight:bold;
+}
+
+.logout{
+  background:#ef4444;
+  padding:8px;
+  border:none;
+  color:white;
+  border-radius:6px;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<h2>Admin Panel</h2>
+<a href="admin_dashboard.html">Dashboard</a>
+<a href="admin_students.html">Students</a>
+<a href="admin_teachers.html">Teachers</a>
+<a href="#" onclick="logout()">Logout</a>
+</div>
+
+<div class="main">
+<h1>Dashboard Overview</h1>
+
+<div class="cards">
+<div class="card">
+<h3>Total Students</h3>
+<div class="number" id="students">0</div>
+</div>
+
+<div class="card">
+<h3>Total Teachers</h3>
+<div class="number" id="teachers">0</div>
+</div>
+
+<div class="card">
+<h3>Total Sessions</h3>
+<div class="number" id="sessions">0</div>
+</div>
+
+<div class="card">
+<h3>Total Attendance</h3>
+<div class="number" id="attendance">0</div>
+</div>
+</div>
+
+</div>
+
+<script>
+if(!localStorage.getItem("adminData")){
+window.location.href="admin_login.html";
+}
+
+function logout(){
+localStorage.removeItem("adminData");
+window.location.href="admin_login.html";
+}
+
+fetch("admin_dashboard_stats.php")
+.then(r=>r.json())
+.then(d=>{
+document.getElementById("students").innerText=d.students;
+document.getElementById("teachers").innerText=d.teachers;
+document.getElementById("sessions").innerText=d.sessions;
+document.getElementById("attendance").innerText=d.attendance;
+});
+</script>
+
+</body>
+</html>

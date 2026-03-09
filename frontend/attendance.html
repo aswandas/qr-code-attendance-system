@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #e0f7fa, #ffffff);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      padding: 30px 20px 120px; /* extra bottom padding for nav */
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 5px;
+    }
+
+    p.subtitle {
+      text-align: center;
+      color: #777;
+      margin-bottom: 20px;
+    }
+
+    .day-header {
+      font-weight: 700;
+      margin-top: 15px;
+      margin-bottom: 8px;
+      color: #333;
+      font-size: 16px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      padding: 15px 20px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .subject {
+      font-size: 16px;
+      font-weight: 600;
+      color: #222;
+    }
+
+    .date {
+      font-size: 14px;
+      color: #666;
+      margin-top: 3px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .present {
+      background: #d4f8d4;
+      color: #008000;
+    }
+
+    .empty {
+      text-align: center;
+      color: #777;
+      padding: 30px 10px;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+    }
+
+    .bottom-nav a {
+      text-decoration: none;
+      color: #777;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .bottom-nav a.active {
+      color: #007bff;
+    }
+
+    .bottom-nav i {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>My Attendance</h1>
+    <p class="subtitle">Day by day attendance</p>
+
+    <div id="attendanceList">
+      <p class="empty">Loading attendance...</p>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <div class="bottom-nav">
+    <a href="student_dashboard.html">
+      <i>🏠</i>
+      <span>Home</span>
+    </a>
+    <a href="attendance.html" class="active">
+      <i>📋</i>
+      <span>Attendance</span>
+    </a>
+    <a href="account.html">
+      <i>👤</i>
+      <span>Account</span>
+    </a>
+  </div>
+
+  <script>
+    (function loadAttendance() {
+      const listEl = document.getElementById('attendanceList');
+
+      let student = null;
+      try {
+        student = JSON.parse(localStorage.getItem('studentData') || 'null');
+      } catch (e) {
+        student = null;
+      }
+
+      if (!student || !student.reg_no) {
+        listEl.innerHTML = '<p class="empty">You are not logged in. Redirecting...</p>';
+        setTimeout(() => window.location.href = 'login.html', 1000);
+        return;
+      }
+
+      const url = `http://localhost/attendence_app/get_attendance.php?reg_no=${encodeURIComponent(student.reg_no)}`;
+
+      fetch(url)
+        .then(res => {
+          if (!res.ok) throw new Error('Network error');
+          return res.json();
+        })
+        .then(rows => {
+          renderGrouped(rows);
+        })
+        .catch(err => {
+          console.error(err);
+          listEl.innerHTML = '<p class="empty">Could not load attendance.</p>';
+        });
+
+      function renderGrouped(rows) {
+        listEl.innerHTML = '';
+        if (!rows || rows.length === 0) {
+          listEl.innerHTML = '<p class="empty">No attendance records yet.</p>';
+          return;
+        }
+
+        // group by date (YYYY-MM-DD)
+        const byDate = {};
+        rows.forEach(rec => {
+          const dt = (rec.session_time || rec.marked_at || '').substring(0, 10); // "YYYY-MM-DD"
+          if (!dt) return;
+          if (!byDate[dt]) byDate[dt] = [];
+          byDate[dt].push(rec);
+        });
+
+        // sort dates descending (latest first)
+        const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+
+        const todayStr = formatDateString(new Date());
+        const yestStr = formatDateString(new Date(Date.now() - 24*60*60*1000));
+
+        dates.forEach(dateStr => {
+          let label = dateStr;
+          if (dateStr === todayStr) label = 'Today';
+          else if (dateStr === yestStr) label = 'Yesterday';
+
+          const header = document.createElement('div');
+          header.className = 'day-header';
+          header.textContent = label;
+          listEl.appendChild(header);
+
+          byDate[dateStr].forEach(rec => {
+            const classCode = rec.class_code || 'Class';
+            const timeFull = rec.session_time || rec.marked_at || '';
+
+            const card = document.createElement('div');
+            card.className = 'card';
+
+            const left = document.createElement('div');
+            left.className = 'left';
+
+            const subj = document.createElement('div');
+            subj.className = 'subject';
+            subj.textContent = classCode;
+
+            const date = document.createElement('div');
+            date.className = 'date';
+            date.textContent = timeFull; // full datetime
+
+            left.appendChild(subj);
+            left.appendChild(date);
+
+            const status = document.createElement('div');
+            status.className = 'status present';
+            status.textContent = 'Present';
+
+            card.appendChild(left);
+            card.appendChild(status);
+            listEl.appendChild(card);
+          });
+        });
+      }
+
+      function pad(n) {
+        return n < 10 ? '0' + n : '' + n;
+      }
+
+      function formatDateString(d) {
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      }
+    })();
+  </script>
+
+</body>
+</html>

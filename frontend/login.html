@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Login</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #e0f7fa, #ffffff);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .login-container {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      padding: 30px 20px;
+      width: 320px;
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .signup-link {
+      margin-top: 15px;
+      display: block;
+      color: #007bff;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .signup-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-container">
+    <h1>Student Login</h1>
+    <form onsubmit="loginStudent(event)">
+      <input type="text" id="regNo" placeholder="Registration Number" required>
+      <input type="password" id="password" placeholder="Password" required>
+      <button type="submit">Login</button>
+    </form>
+
+    <a href="signup.html" class="signup-link">Don’t have an account? Sign up</a>
+  </div>
+
+  <script>
+    // 🚀 PHP + MySQL LOGIN SCRIPT (fully working)
+    function loginStudent(event) {
+      event.preventDefault();
+
+      const regNo = document.getElementById("regNo").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      fetch("http://localhost/attendence_app/student_login.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reg_no: regNo,
+          password: password
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Save student data returned from PHP
+          localStorage.setItem("studentData", JSON.stringify(data.student));
+
+          // Go to dashboard
+          window.location.href = "student_dashboard.html";
+        } else {
+          alert(data.message || "Invalid registration number or password");
+        }
+      })
+      .catch(error => {
+        console.error("Error:", error);
+        alert("Server error. Make sure XAMPP is running.");
+      });
+    }
+  </script>
+
+</body>
+</html>

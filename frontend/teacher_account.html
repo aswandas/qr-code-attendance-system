@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Account</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #e0f7fa, #ffffff);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      padding: 30px 20px 120px;
+      max-width: 450px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+
+    .label {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .value {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #222;
+    }
+
+    .actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: #007bff;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: #007bff;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn:hover {
+      background: #0056b3;
+    }
+
+    .logout {
+      background: #ff4b4b;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .logout:hover {
+      background: #c93030;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #333;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+    }
+
+    .bottom-nav a {
+      text-decoration: none;
+      color: #777;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .bottom-nav a.active {
+      color: #007bff;
+    }
+
+    .bottom-nav i {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Teacher Account</h1>
+
+    <!-- Basic info + blue options -->
+    <div class="card">
+      <div class="label">Name</div>
+      <div class="value" id="nameValue">-</div>
+
+      <div class="label">Email</div>
+      <div class="value" id="emailValue">-</div>
+
+      <div class="actions">
+        <button class="link-btn" type="button" onclick="toggleEmailSection()">
+          Change Email
+        </button>
+        <button class="link-btn" type="button" onclick="togglePasswordSection()">
+          Change Password
+        </button>
+      </div>
+      <div class="card">
+  <div class="label">Student Attendance Summary</div>
+  <p style="font-size:13px;color:#666;margin-top:4px;">
+    View each student's total classes attended and attendance percentage.
+  </p>
+  <button class="btn" onclick="window.location.href='teacher_student_stats.html'">
+    View Student Attendance
+  </button>
+</div>
+    </div>
+
+    <!-- Change Email Section -->
+    <div class="card hidden" id="emailSection">
+      <div class="section-title">Change Email</div>
+      <input type="email" id="emailInput" placeholder="New email">
+      <button class="btn" type="button" onclick="updateEmail()">Save Email</button>
+    </div>
+
+    <!-- Change Password Section -->
+    <div class="card hidden" id="passwordSection">
+      <div class="section-title">Change Password</div>
+      <input type="password" id="oldPassword" placeholder="Current password">
+      <input type="password" id="newPassword" placeholder="New password">
+      <input type="password" id="confirmPassword" placeholder="Confirm new password">
+      <button class="btn" type="button" onclick="changePassword()">Update Password</button>
+    </div>
+
+    <button class="btn logout" type="button" onclick="logout()">Logout</button>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="teacher_dashboard.html">
+      <i>🏠</i>
+      <span>Home</span>
+    </a>
+    <a href="teacher_attendance.html">
+      <i>📋</i>
+      <span>Attendance</span>
+    </a>
+    <a href="teacher_account.html" class="active">
+      <i>👤</i>
+      <span>Account</span>
+    </a>
+  </div>
+
+  <script>
+    let teacher = null;
+    try {
+      teacher = JSON.parse(localStorage.getItem('teacherData') || 'null');
+    } catch (e) {
+      teacher = null;
+    }
+
+    if (!teacher || !teacher.id) {
+      alert('Teacher session expired. Please login again.');
+      window.location.href = 'teacher_login.html';
+    } else {
+      document.getElementById('nameValue').textContent = teacher.teacher_name || '';
+      document.getElementById('emailValue').textContent = teacher.email || 'Not set';
+      // Pre-fill input with current email when opening section
+      const emailInput = document.getElementById('emailInput');
+      if (teacher.email) emailInput.value = teacher.email;
+    }
+
+    function toggleEmailSection() {
+      const emailSec = document.getElementById('emailSection');
+      const passSec = document.getElementById('passwordSection');
+      // show email section, hide password section
+      emailSec.classList.toggle('hidden');
+      passSec.classList.add('hidden');
+    }
+
+    function togglePasswordSection() {
+      const emailSec = document.getElementById('emailSection');
+      const passSec = document.getElementById('passwordSection');
+      // show password section, hide email section
+      passSec.classList.toggle('hidden');
+      emailSec.classList.add('hidden');
+    }
+
+    function updateEmail() {
+      const email = document.getElementById('emailInput').value.trim();
+      if (!email) {
+        alert('Please enter an email.');
+        return;
+      }
+
+      fetch('http://localhost/attendence_app/update_teacher_profile.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ teacher_id: teacher.id, email: email })
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          alert('Email updated.');
+          teacher.email = email;
+          localStorage.setItem('teacherData', JSON.stringify(teacher));
+          document.getElementById('emailValue').textContent = email;
+        } else {
+          alert(data.message || 'Could not update email.');
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert('Server error.');
+      });
+    }
+
+    function changePassword() {
+      const oldP = document.getElementById('oldPassword').value;
+      const newP = document.getElementById('newPassword').value;
+      const confP = document.getElementById('confirmPassword').value;
+
+      if (!oldP || !newP || !confP) {
+        alert('Please fill all fields.');
+        return;
+      }
+      if (newP !== confP) {
+        alert('New passwords do not match.');
+        return;
+      }
+
+      fetch('http://localhost/attendence_app/change_teacher_password.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          teacher_id: teacher.id,
+          old_password: oldP,
+          new_password: newP
+        })
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          alert('Password changed successfully.');
+          document.getElementById('oldPassword').value = '';
+          document.getElementById('newPassword').value = '';
+          document.getElementById('confirmPassword').value = '';
+        } else {
+          alert(data.message || 'Could not change password.');
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert('Server error.');
+      });
+    }
+
+    function logout() {
+      localStorage.removeItem('teacherData');
+      window.location.href = 'teacher_login.html';
+    }
+  </script>
+
+</body>
+</html>

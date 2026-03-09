@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Manage Teachers</title>
+<style>
+body{font-family:Poppins;margin:0;display:flex;}
+.sidebar{width:250px;background:#1e293b;color:white;height:100vh;padding:20px;position:fixed;}
+.sidebar a{display:block;color:#cbd5e1;padding:12px;margin:10px 0;text-decoration:none;}
+.main{margin-left:250px;padding:30px;width:100%;}
+input{padding:8px;margin:5px;}
+table{width:100%;background:white;border-collapse:collapse;margin-top:15px;}
+th,td{padding:10px;border-bottom:1px solid #ddd;}
+th{background:#2563eb;color:white;}
+button{padding:5px 10px;border:none;border-radius:6px;cursor:pointer;}
+.delete{background:#ef4444;color:white;}
+.reset{background:#2563eb;color:white;}
+.add{background:#10b981;color:white;}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<h2>Admin</h2>
+<a href="admin_dashboard.html">Dashboard</a>
+<a href="admin_students.html">Students</a>
+<a href="admin_teachers.html">Teachers</a>
+</div>
+
+<div class="main">
+<h2>Manage Teachers</h2>
+
+<h3>Add Teacher</h3>
+<input id="name" placeholder="Teacher Name">
+<input id="email" placeholder="Email">
+<input id="password" placeholder="Password">
+<button class="add" onclick="addTeacher()">Add</button>
+
+<h3>Search</h3>
+<input id="search" placeholder="Search..." onkeyup="searchTeacher()">
+
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Email</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="teacherTable"></tbody>
+</table>
+
+</div>
+
+<script>
+let teachers=[];
+
+fetch("admin_get_teachers.php")
+.then(r=>r.json())
+.then(data=>{
+teachers=data;
+render(data);
+});
+
+function render(data){
+let table=document.getElementById("teacherTable");
+table.innerHTML="";
+data.forEach(t=>{
+table.innerHTML+=`
+<tr>
+<td>${t.id}</td>
+<td>${t.teacher_name}</td>
+<td>${t.email}</td>
+<td>
+<button class="reset" onclick="resetPassword(${t.id})">Reset</button>
+<button class="delete" onclick="deleteTeacher(${t.id})">Delete</button>
+</td>
+</tr>
+`;
+});
+}
+
+function searchTeacher(){
+let val=document.getElementById("search").value.toLowerCase();
+render(teachers.filter(t=>t.teacher_name.toLowerCase().includes(val)));
+}
+
+function addTeacher(){
+fetch("admin_add_teacher.php",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+name:document.getElementById("name").value,
+email:document.getElementById("email").value,
+password:document.getElementById("password").value
+})
+}).then(()=>location.reload());
+}
+
+function deleteTeacher(id){
+if(confirm("Delete?")){
+fetch("admin_delete_teacher.php?id="+id)
+.then(()=>location.reload());
+}
+}
+
+function resetPassword(id){
+let newpass=prompt("Enter new password:");
+if(newpass){
+fetch("admin_reset_teacher_password.php",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({id:id,password:newpass})
+}).then(()=>alert("Password Updated"));
+}
+}
+</script>
+
+</body>
+</html>

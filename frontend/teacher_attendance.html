@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Attendance</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #e0f7fa, #ffffff);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      padding: 30px 20px 120px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #777;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .student-name {
+      font-weight: 600;
+      color: #222;
+    }
+
+    .detail {
+      color: #666;
+      font-size: 13px;
+    }
+
+    .status {
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .present {
+      background: #d4f8d4;
+      color: #008000;
+    }
+
+    .empty {
+      text-align: center;
+      color: #777;
+      padding: 30px 10px;
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+    }
+
+    .bottom-nav a {
+      text-decoration: none;
+      color: #777;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .bottom-nav a.active {
+      color: #007bff;
+    }
+
+    .bottom-nav i {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>All Attendance</h1>
+    <p class="subtitle">Attendance of all students in your classes</p>
+
+    <div id="attendanceList">
+      <p class="empty">Loading...</p>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="teacher_dashboard.html">
+      <i>🏠</i>
+      <span>Home</span>
+    </a>
+    <a href="teacher_attendance.html" class="active">
+      <i>📋</i>
+      <span>Attendance</span>
+    </a>
+    <a href="teacher_account.html">
+      <i>👤</i>
+      <span>Account</span>
+    </a>
+  </div>
+
+  <script>
+    let teacher = null;
+    try {
+      teacher = JSON.parse(localStorage.getItem('teacherData') || 'null');
+    } catch (e) {
+      teacher = null;
+    }
+
+    const listEl = document.getElementById('attendanceList');
+
+    if (!teacher || !teacher.id) {
+      listEl.innerHTML = '<p class="empty">Teacher session expired. Redirecting...</p>';
+      setTimeout(() => window.location.href = 'teacher_login.html', 1000);
+    } else {
+      loadTeacherAttendance();
+    }
+
+    function loadTeacherAttendance() {
+      fetch(`http://localhost/attendence_app/get_teacher_attendance.php?teacher_id=${encodeURIComponent(teacher.id)}`)
+        .then(r => {
+          if (!r.ok) throw new Error('Network error');
+          return r.json();
+        })
+        .then(rows => {
+          renderRows(rows);
+        })
+        .catch(err => {
+          console.error(err);
+          listEl.innerHTML = '<p class="empty">Could not load attendance.</p>';
+        });
+    }
+
+    function renderRows(rows) {
+      listEl.innerHTML = '';
+      if (!rows || rows.length === 0) {
+        listEl.innerHTML = '<p class="empty">No attendance records found.</p>';
+        return;
+      }
+
+      rows.forEach(rec => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const left = document.createElement('div');
+        left.className = 'left';
+
+        const name = document.createElement('div');
+        name.className = 'student-name';
+        name.textContent = `${rec.reg_no} - ${rec.student_name}`;
+
+        const detail1 = document.createElement('div');
+        detail1.className = 'detail';
+        detail1.textContent = `Class: ${rec.class_code || 'N/A'}`;
+
+        const detail2 = document.createElement('div');
+        detail2.className = 'detail';
+        detail2.textContent = `Time: ${rec.session_time} | Marked: ${rec.marked_at}`;
+
+        left.appendChild(name);
+        left.appendChild(detail1);
+        left.appendChild(detail2);
+
+        const status = document.createElement('div');
+        status.className = 'status present';
+        status.textContent = 'Present';
+
+        card.appendChild(left);
+        card.appendChild(status);
+        listEl.appendChild(card);
+      });
+    }
+  </script>
+
+</body>
+</html>

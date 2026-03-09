@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Dashboard</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #e0f7fa, #ffffff);
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      padding: 30px 20px 120px;
+      max-width: 800px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    h1 {
+      color: #222;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 25px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      padding: 20px;
+      margin: 0 auto 20px;
+      max-width: 420px;
+      text-align: left;
+    }
+
+    .card h3 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      color: #222;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #555;
+      margin-top: 8px;
+      margin-bottom: 2px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: #007bff;
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+
+    .btn:hover {
+      background: #0056b3;
+    }
+
+    .info {
+      font-size: 13px;
+      color: #555;
+      margin-top: 6px;
+    }
+
+    .qr-container {
+      margin-top: 15px;
+      text-align: center;
+    }
+
+    .qr-box {
+      display: inline-block;
+      padding: 10px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .qr-details {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #444;
+      text-align: left;
+    }
+
+    .qr-details div {
+      margin-bottom: 4px;
+    }
+
+    .token-text {
+      font-family: monospace;
+      background: #f2f2f2;
+      padding: 3px 6px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+    }
+
+    .bottom-nav a {
+      text-decoration: none;
+      color: #777;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .bottom-nav a.active {
+      color: #007bff;
+    }
+
+    .bottom-nav i {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Teacher Dashboard</h1>
+    <p class="subtitle">Welcome, <span id="teacherName">Teacher</span></p>
+
+    <div class="card">
+      <form id="sessionForm">
+        <label for="classCode">Subject / Class Code</label>
+        <input type="text" id="classCode" placeholder="e.g. CS101 or Physics" required>
+
+        <label for="duration">Duration (minutes)</label>
+        <input type="number" id="duration" value="15" min="1" required>
+
+        <!-- Date/time is taken as now, but we display it to the teacher -->
+        <button type="submit" class="btn">Generate QR Code</button>
+      </form>
+
+      <div class="qr-container" id="qrSection" style="display:none;">
+        <div class="qr-box">
+          <div id="qrcode"></div>
+        </div>
+        <div class="qr-details" id="qrDetails"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="teacher_dashboard.html" class="active">
+      <i>🏠</i>
+      <span>Home</span>
+    </a>
+    <a href="teacher_attendance.html">
+      <i>📋</i>
+      <span>Attendance</span>
+    </a>
+    <a href="teacher_account.html">
+      <i>👤</i>
+      <span>Account</span>
+    </a>
+  </div>
+
+  <!-- QR Code library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    // Load teacher from localStorage
+    let teacher = null;
+    try {
+      teacher = JSON.parse(localStorage.getItem('teacherData') || 'null');
+    } catch (e) {
+      teacher = null;
+    }
+
+    if (!teacher || !teacher.id) {
+      alert('Teacher session expired. Please login again.');
+      window.location.href = 'teacher_login.html';
+    } else {
+      document.getElementById('teacherName').textContent = teacher.teacher_name || 'Teacher';
+    }
+
+    const form = document.getElementById('sessionForm');
+    const qrSection = document.getElementById('qrSection');
+    const qrDetails = document.getElementById('qrDetails');
+    let qrInstance = null;
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const classCode = document.getElementById('classCode').value.trim();
+      const duration = parseInt(document.getElementById('duration').value, 10) || 15;
+
+      // create a session_time in MySQL DATETIME format
+      const now = new Date();
+      const sessionTime = formatDateTimeForMySQL(now);
+
+      try {
+        const res = await fetch('http://localhost/attendence_app/create_session.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            teacher_id: teacher.id,
+            class_code: classCode,
+            session_time: sessionTime,
+            duration_minutes: duration
+          })
+        });
+
+        const data = await res.json();
+        if (!data.success) {
+          alert(data.message || 'Could not create session.');
+          return;
+        }
+
+        const token = data.token;
+        // This is what will be encoded into the QR
+        const qrPayload = token; // keep it simple: just token
+
+        // Show QR section
+        qrSection.style.display = 'block';
+
+        // Create / update QR code
+        if (!qrInstance) {
+          qrInstance = new QRCode(document.getElementById('qrcode'), {
+            text: qrPayload,
+            width: 180,
+            height: 180
+          });
+        } else {
+          qrInstance.clear();
+          qrInstance.makeCode(qrPayload);
+        }
+
+        // Show details under QR
+        const localDisplayTime = now.toLocaleString();
+        qrDetails.innerHTML = `
+          <div><strong>Subject:</strong> ${escapeHtml(classCode)}</div>
+          <div><strong>Date & Time:</strong> ${escapeHtml(localDisplayTime)}</div>
+          <div><strong>Token:</strong> <span class="token-text">${escapeHtml(token)}</span></div>
+          <div class="info">Students should scan this QR within ${duration} minutes.</div>
+        `;
+
+      } catch (err) {
+        console.error(err);
+        alert('Server error while creating session.');
+      }
+    });
+
+    function formatDateTimeForMySQL(date) {
+      const pad = n => n < 10 ? '0' + n : n;
+      const yyyy = date.getFullYear();
+      const mm = pad(date.getMonth() + 1);
+      const dd = pad(date.getDate());
+      const hh = pad(date.getHours());
+      const mi = pad(date.getMinutes());
+      const ss = pad(date.getSeconds());
+      return `${yyyy}-${mm}-${dd} ${hh}:${mi}:${ss}`;
+    }
+
+    function escapeHtml(s) {
+      if (!s) return '';
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+  </script>
+
+</body>
+</html>
