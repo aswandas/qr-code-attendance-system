@@ -89,7 +89,3 @@ These tables store user data, class sessions, and attendance records.
 6. Attendance is recorded in the database.
 
 ---
-
-# 📊 System Architecture
-
-The system follows a three-layer architecture:
