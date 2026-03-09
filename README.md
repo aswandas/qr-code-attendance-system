@@ -73,6 +73,7 @@ The system uses the following tables:
 - sessions
 - attendance
 - admins
+- classes 
 
 These tables store user data, class sessions, and attendance records.
 
